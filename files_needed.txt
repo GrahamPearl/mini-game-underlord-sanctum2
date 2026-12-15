@@ -1,0 +1,11 @@
+dungeon-lan/
+├── package.json
+├── server.js                 # Express + Socket.IO + authoritative raid loop
+└── public/
+    ├── index.html            # HUD panels (Build, Hire, LAN Lobby) + WebGL canvas
+    ├── css/style.css         # Dark fantasy UI styling
+    └── js/
+        ├── main.js           # Three.js scene, camera, lighting, render loop
+        ├── dungeonBuilder.js # Grid mesh generation, raycasting, tile placement
+        ├── network.js        # Socket.IO client emitters & snapshot interpolation
+        └── pathfinding.js    # Shared A* grid solver

@@ -1,0 +1,172 @@
+/**
+ * Underlord's Sanctum - Dark Fantasy UI Theme
+ * Designed for ./public/css/style.css
+ */
+
+:root {
+    --stone-dark: #141218;
+    --stone-mid: #1f1b24;
+    --stone-light: #2e2836;
+    --border-bronze: #4a3f35;
+    --gold-bright: #f5c542;
+    --gold-dim: #9e7b24;
+    --crimson: #b91c1c;
+    --crimson-glow: #ef4444;
+    --mana-cyan: #22d3ee;
+    --exp-purple: #c084fc;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #09080b;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #e5e1e6;
+    user-select: none;
+}
+
+.font-fantasy {
+    font-family: 'Cinzel', Georgia, serif;
+}
+
+/* Carven Stone & Gilded Trim Panels */
+.dk-panel {
+    background: linear-gradient(180deg, rgba(31, 27, 36, 0.95) 0%, rgba(18, 15, 22, 0.97) 100%);
+    border: 2px solid var(--border-bronze);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(245, 197, 66, 0.2);
+    border-radius: 8px;
+}
+
+/* Interactive Stone & Gold Buttons */
+.dk-btn {
+    background: linear-gradient(180deg, #2d2633 0%, #1c1721 100%);
+    border: 1px solid #594a3c;
+    color: #dcd6df;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+}
+
+.dk-btn:hover {
+    border-color: var(--gold-bright);
+    background: linear-gradient(180deg, #3b3242 0%, #251f2b 100%);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.dk-btn:active {
+    transform: translateY(0);
+}
+
+.dk-btn.active {
+    border: 2px solid var(--gold-bright);
+    background: linear-gradient(180deg, #4a3520 0%, #291c11 100%);
+    color: var(--gold-bright);
+    box-shadow: 0 0 12px rgba(245, 197, 66, 0.45), inset 0 0 8px rgba(245, 197, 66, 0.25);
+}
+
+/* Crimson Invasion / Raid Call-to-Action Button */
+.dk-btn-crimson {
+    background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+    border: 1px solid var(--crimson-glow);
+    color: #fecaca;
+    box-shadow: 0 0 14px rgba(220, 38, 38, 0.45);
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.dk-btn-crimson:hover {
+    background: linear-gradient(180deg, #991b1b 0%, #5c0d0d 100%);
+    color: #ffffff;
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.7);
+    transform: translateY(-1px);
+}
+
+/* Custom Dark Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #120f16;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-bronze);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--gold-dim);
+}
+
+/* 3D Viewport & HUD Layering */
+#canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+
+.hud-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.hud-interactive {
+    pointer-events: auto;
+}
+
+/* Floating 2D Combat Overlays (Health Bars & Damage Numbers) */
+.floating-hp-bar {
+    position: absolute;
+    width: 38px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid #000000;
+    border-radius: 2px;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    overflow: hidden;
+    z-index: 15;
+}
+
+.floating-hp-fill {
+    height: 100%;
+    transition: width 0.1s linear;
+}
+
+.damage-popup {
+    position: absolute;
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: 900;
+    font-size: 13px;
+    pointer-events: none;
+    text-shadow: 0 2px 4px #000000, 0 0 6px #000000;
+    animation: floatUpFade 1s ease-out forwards;
+    z-index: 25;
+    transform: translate(-50%, -50%);
+}
+
+@keyframes floatUpFade {
+    0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.9);
+    }
+    25% {
+        transform: translate(-50%, -110%) scale(1.15);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -220%) scale(0.95);
+    }
+}
