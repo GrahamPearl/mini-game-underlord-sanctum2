@@ -229,7 +229,9 @@ function applyDefenseReport(r) {
 
 // ---------------------------------------------------------------- realm switching (invade / return home)
 function loadRealm(doc) {
-  if (state.isRaiding) stopRaidSimulation();
+  if (state.isRaiding) stopRaidSimulation(true);
+
+  clearRaidVisuals();
   if (!state.viewingForeign) state.homeSave = { grid: state.grid, entities: state.entities, globalUpgrades: state.globalUpgrades };
   state.viewingForeign = true; state.activeTargetKeeperId = doc.keeperId; state.foreignName = doc.name;
   state.foreignBiome = doc.biome || PR.biomeAt(doc.wx || 0, doc.wz || 0);
@@ -237,25 +239,39 @@ function loadRealm(doc) {
   state.globalUpgrades = { ...(doc.globalUpgrades || {}) };
   rebuildEntire3DScene(); updateResourceHUD(); refreshPanels();
   focusDungeonEntrance();
+  applyPreviewFog();
   $('home-btn')?.classList.remove('hidden');
   closeModal('lan-modal');
   showToast(`Loaded ${doc.name}'s dungeon (${doc.online ? 'ONLINE' : 'OFFLINE SNAPSHOT'})`);
   const warband = (doc.warband || []).map((id) => RAIDER_CATALOG.find((r) => r.id === id)?.name || id).join(', ');
   addLog(`🗺️ ${doc.name}'s ${doc.biome} realm. Rival Warband: ${warband || 'unknown'}. Select creatures to Send, then LAUNCH RAID!`, 'text-amber-300 font-bold');
 }
+function focusHeart() {
+  for (let z = 0; z < GRID_SIZE; z++) for (let x = 0; x < GRID_SIZE; x++)
+    if (state.grid[z][x] === TILE.HEART) { const p = gridToWorld(x, z); return focusCameraAt(p.x, p.z, { distance: 16, elevation: 0.9 }); }
+}
 function returnHome() {
   if (!state.viewingForeign) return;
-  if (state.isRaiding) stopRaidSimulation();
+  if (state.isRaiding) stopRaidSimulation(true);
+  clearRaidVisuals(); state.previewVisible = null;
   const home = state.homeSave;
   state.grid = home.grid; state.entities = home.entities; state.globalUpgrades = home.globalUpgrades || {};
-  state.homeSave = null;
-  state.viewingForeign = false; state.activeTargetKeeperId = null;
-  state.foreignBiome = '';
-  rebuildEntire3DScene(); updateResourceHUD(); refreshPanels();
+  state.homeSave = null; state.viewingForeign = false; state.activeTargetKeeperId = null; state.foreignBiome = '';
+  rosterVisibilityKey = '';
+  rebuildEntire3DScene(); updateResourceHUD(); refreshPanels(); focusHeart();
   $('home-btn')?.classList.add('hidden');
   showToast('Returned to your Sanctum');
 }
-
+/** Usable at any time from the map / lobby / HUD. */
+function editMyDungeon() {
+  closeModal('lan-modal'); closeModal('defender-modal');
+  if (state.viewingForeign) returnHome();
+  else if (state.isRaiding && state.raidInfo?.inbound) { showToast('Your dungeon is under attack — defend it first!'); return; }
+  else if (state.isRaiding) stopRaidSimulation();
+  state.activeSpell = null; state.activeCategory = 'terrain'; state.selectedTool = 'dig';
+  renderToolbar(); renderSpellbook(); focusHeart();
+  showToast('Build mode: sculpt rooms, place defenders, traps & loot.');
+}
 // ---------------------------------------------------------------- economy
 function getResourceStats() {
   const g = homeGrid(), ents = homeEntities();
@@ -716,7 +732,7 @@ function startRaidSimulation(options = {}) {
   state.isRaiding = true; state.raidUnits = []; state.raidTime = 0;
   state.raidDrops = []; raidDropMeshes.forEach((m) => scene.remove(m)); raidDropMeshes.clear();
   state.raidStats = { bounty: 0, invadersSlain: 0, defendersSlain: 0 };
-  state.raidInfo = { portal, heart, heartW: gridToWorld(heart.x, heart.z), portalW: gridToWorld(portal.x, portal.z),
+  state.raidInfo = { scoutTimer: 0, portal, heart, heartW: gridToWorld(heart.x, heart.z), portalW: gridToWorld(portal.x, portal.z),
     inbound: !!rival, networkRaid: !!rival?.networkRaid, rivalName: rival?.name || '', biome: foreign ? state.foreignBiome : state.biome,
     order: null, heartHp: 500, exploredTiles: new Set(), visibleTiles: new Set(), scoutedTiles: new Set(), hazard: null, hazardCooldown: 13 + Math.random() * 8 };
   $('raid-btn-text').textContent = rival ? '🛡️ END DEFENCE' : '🏳️ EXTRACT PARTY';
@@ -783,7 +799,23 @@ function launchRivalRaid() {
   startRaidSimulation({ rival });
   rivalRaidTimer = 165 + Math.random() * 145;
 }
-
+/** Fog-of-war while merely visiting a foreign realm (before/after raids): only the area around the Portal is visible. */
+function applyPreviewFog() {
+  if (!state.viewingForeign || !scene) return;
+  let portal = null;
+  for (let z = 0; z < GRID_SIZE; z++) for (let x = 0; x < GRID_SIZE; x++) if (state.grid[z][x] === TILE.PORTAL) portal = { x, z };
+  buildRaidFog();
+  const vis = new Set();
+  if (portal) for (let z = 0; z < GRID_SIZE; z++) for (let x = 0; x < GRID_SIZE; x++)
+    if (Math.hypot(x - portal.x, z - portal.z) <= 4.5 && lineOfSightTiles(portal.x, portal.z, x, z)) vis.add(`${x},${z}`);
+  state.previewVisible = vis;
+  for (let z = 0; z < GRID_SIZE; z++) for (let x = 0; x < GRID_SIZE; x++) raidFogMeshes[z][x].material.opacity = vis.has(`${x},${z}`) ? 0 : 0.96;
+  state.entities.forEach((e) => {
+    if (e.category !== 'creatures' && !(e.type && e.type.includes('trap'))) return;
+    const m = entityMeshes.get(e.id); if (m) m.visible = vis.has(`${e.x},${e.z}`);
+  });
+  renderRoster();
+}
 function buildRaidFog() {
   if (raidFogGroup) scene.remove(raidFogGroup);
   raidFogGroup = new THREE.Group(); raidFogMeshes = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
@@ -908,9 +940,10 @@ function clearRaidVisuals() {
   state.entities.forEach((e) => { e.looted = false; const m = entityMeshes.get(e.id); if (m) m.visible = true; });
 }
 /** Manual abort: no rewards. */
-function stopRaidSimulation() {
+function stopRaidSimulation(skipPreview = false) {
   state.isRaiding = false; clearRaidVisuals(); state.raidUnits = [];
   $('raid-btn-text').textContent = '⚔️ LAUNCH RAID'; $('sim-status-pill').textContent = 'BUILD';
+  if (state.viewingForeign && !skipPreview) applyPreviewFog();
 }
 
 function finishRaid() {
@@ -1309,6 +1342,7 @@ function stepRaidSimulation(dt) {
     if (u.team === 'attacker' && u.startDriftTimer > 0) { u.startDriftTimer -= dt; stepUnitTowards(u, u.startDriftGoal.x, u.startDriftGoal.z, spd, dt); continue; }
     const ug = worldToGrid(u.x, u.z) || { x: 9, z: 2 };
     const p = AIEngine.params(u);
+    const allies = alive.filter((a) => a.team === u.team && a.hp > 0), enemies = alive.filter((a) => a.team !== u.team && a.hp > 0);
 
     // floor traps vs attackers
     if (u.team === 'attacker') {
@@ -1346,7 +1380,6 @@ function stepRaidSimulation(dt) {
     }
 
     // AI decision
-    const allies = alive.filter((a) => a.team === u.team && a.hp > 0), enemies = alive.filter((a) => a.team !== u.team && a.hp > 0);
     const reachCache = new Map();
     const w = {
       allies, enemies, allyIds: new Set(allies.map((a) => a.id)), tileSize: TILE_SIZE,
@@ -1588,9 +1621,10 @@ function showWorldInfo(info) {
       <div>${esc(p.biome)} · tile (${info.col}, ${info.row})</div><div class="mt-1">Defenders ${p.defenders ?? '?'} · Power ${p.power ?? '?'} · Loot ${p.treasure ?? '?'}</div>
       <div class="text-stone-400 mt-1">Rival Warband: ${esc(warband)}</div>
       <div class="text-stone-400 mt-1">Your strike force: ${strike} units (${state.hiredWarband.length} hired + ${strike - state.hiredWarband.length} sent creatures)</div>
-      <button onclick="requestRaidTarget('${p.keeperId}')" class="dk-btn-crimson px-3 py-1.5 rounded text-xs font-bold mt-2">⚔️ Invade ${esc(p.name)}</button>`;
+      <button onclick="requestRaidTarget('${p.keeperId}')" class="dk-btn-crimson px-3 py-1.5 rounded text-xs font-bold mt-2">⚔️ Invade ${esc(p.name)}</button>
+      <div><button onclick="editMyDungeon()" class="dk-btn px-3 py-1.5 rounded text-xs font-bold text-amber-300 mt-2">🏰 Edit my dungeon</button></div>`;
   } else {
-    el.innerHTML = `<div class="font-fantasy text-sm text-stone-300">Unclaimed wilds</div><div>${esc(info.biome)} · tile (${info.col}, ${info.row})</div><div class="text-stone-400 mt-1">No keeper has built here yet.</div>`;
+    el.innerHTML = `<div class="font-fantasy text-sm text-stone-300">Unclaimed wilds</div><div>${esc(info.biome)} · tile (${info.col}, ${info.row})</div><div class="text-stone-400 mt-1">No keeper has built here yet.<div><button onclick="editMyDungeon()" class="dk-btn px-3 py-1.5 rounded text-xs font-bold text-amber-300 mt-2">🏰 Edit my dungeon</button></div></div>`;
   }
 }
 function renderLanPeerList() {
@@ -1672,9 +1706,10 @@ function updateWarbandChips() {
 function renderRoster() {
   const list = $('roster-list'); if (!list) return;
   const allCreatures = state.entities.filter((e) => e.category === 'creatures');
-  const hiddenCount = state.isRaiding && state.viewingForeign && state.raidInfo && state.raidInfo.scoutTimer <= 0
-    ? allCreatures.filter((e) => !state.raidInfo.visibleTiles.has(`${e.x},${e.z}`)).length : 0;
-  const cs = hiddenCount ? allCreatures.filter((e) => state.raidInfo.visibleTiles.has(`${e.x},${e.z}`)) : allCreatures;
+const fogSet = state.viewingForeign ? (state.isRaiding && state.raidInfo && !state.raidInfo.inbound ? state.raidInfo.visibleTiles : state.previewVisible) : null;
+const hiddenCount = fogSet ? allCreatures.filter((e) => !fogSet.has(`${e.x},${e.z}`)).length : 0;
+const cs = fogSet ? allCreatures.filter((e) => fogSet.has(`${e.x},${e.z}`)) : allCreatures;
+
   const fogNote = hiddenCount ? `<div class="text-[10px] text-amber-300 p-1">🌫️ ${hiddenCount} defender(s) remain unscouted.</div>` : '';
   if (!cs.length) { list.innerHTML = fogNote + (hiddenCount ? '' : '<div class="text-xs text-stone-500 p-2">No defenders in this dungeon.</div>'); return; }
   list.innerHTML = fogNote + cs.map((e) => {
@@ -1751,10 +1786,12 @@ function animate() {
     stepRaidSimulation(dt);
     if (state.isRaiding) for (const u of state.raidUnits) {
       if (u.hp <= 0 || u.extracted) continue;
-      const m = raidUnitMeshes.get(u.id);
-      if (m) { m.position.set(u.x, Math.abs(Math.sin(elapsed * 9 + u.x)) * 0.1, u.z); m.visible = !(u.phaseTimer > 0); }
-      const hb = $('hp_' + u.id);
-      if (hb) { const v = new THREE.Vector3(u.x, 1.75, u.z).project(camera); if (v.z <= 1) { hb.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; hb.style.top = `${(-(v.y * 0.5) + 0.5) * innerHeight}px`; } }
+      const gt = worldToGrid(u.x, u.z);
+const seen = u.team === 'attacker' || !state.viewingForeign || !!(gt && state.raidInfo.visibleTiles.has(`${gt.x},${gt.z}`));
+const m = raidUnitMeshes.get(u.id);
+if (m) { m.position.set(u.x, Math.abs(Math.sin(elapsed * 9 + u.x)) * 0.1, u.z); m.visible = seen && !(u.phaseTimer > 0); }
+const hb = $('hp_' + u.id);
+if (hb) { hb.style.display = seen ? 'block' : 'none'; const v = new THREE.Vector3(u.x, 1.75, u.z).project(camera); if (v.z <= 1) { hb.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; hb.style.top = `${(-(v.y * 0.5) + 0.5) * innerHeight}px`; } }  
     }
     raidDropMeshes.forEach((m) => { m.rotation.y += dt * 1.6; m.position.y = 0.55 + Math.sin(elapsed * 3 + m.position.x) * 0.09; });
     if (raidOrderMarker) raidOrderMarker.rotation.z += dt * 0.6;
