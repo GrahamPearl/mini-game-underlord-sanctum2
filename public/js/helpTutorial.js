@@ -3,8 +3,8 @@
   const DIR = '/assets/cards/';
   const GROUPS = {
     Creatures: ['Abyssal Horned Reaper','Battle Wizard','Bile Demon','Blood Acolyte','Bone Sentinel','Brimstone Alchemist','Crystal Lich','Dark Cleric','Dwarf Sapper','Gargoyle Stalker','Goblin Sapper','High Priestess','Obsidian Golem','Royal Paladin','Shadow Imp','Shadow Rogue','Vampire Matriarch','Warlock'],
-    Spells: ['Arcane Haste','Blink & Recall','Divine Mend','Frost Nova','Lightning Bolt','Meteor Strike','Warding Runes'],
-    Upgrades: ['Fleetfoot Training','Hardened Hide','Honed Weapons'],
+    Spells: ['Arcane Haste','Blink & Recall','Divine Mend','Frost Nova','Lightning Bolt','Meteor Strike'],
+    Upgrades: ['Fleetfoot Training','Hardened Hide','Honed Weapons','Warding Runes'],
     Traps: ['Blast Trap','Frost Trap','Spike Trap'],
     Treasure: ['Gold Chest','Diamond Node','Knowledge Tome']
   };
@@ -48,7 +48,10 @@
 .help-card{display:flex;flex-direction:column;gap:6px;font-size:12px;cursor:zoom-in}
 .help-card img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#000a;border-radius:6px}
 #help-zoom{padding:0;border:0;background:transparent}
-#help-zoom img{max-width:92vw;max-height:90vh;cursor:zoom-out}`);
+#help-zoom[open]{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;max-width:94vw;max-height:92vh;overflow:auto;color:#e7e5e4}
+#help-zoom img{max-width:min(420px,88vw);max-height:80vh;cursor:zoom-out}
+#help-info{width:min(320px,88vw);padding:16px;background:#17131c;border:2px solid #b45309;border-radius:10px;font-size:14px}
+#help-info dl{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:10px}#help-info dt{color:#fbbf24}`);
   document.head.append(style);
 
   const btn = el('button', 'dk-btn px-3 py-2 rounded text-xs font-bold text-amber-300', '❓ Help');
@@ -56,7 +59,18 @@
   const dlg = el('dialog'); dlg.id = 'help-dlg';
   const nav = el('nav'), body = el('div'); body.id = 'help-body';
   const zoom = el('dialog'); zoom.id = 'help-zoom';
-  const big = el('img'); zoom.append(big); zoom.onclick = () => zoom.close();
+  const big = el('img'); const info = el('div'); info.id = 'help-info';
+  zoom.append(big, info); big.onclick = () => zoom.close();
+  zoom.onclick = e => { if (e.target === zoom) zoom.close(); };
+  const data = fetch('/data/cards.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({}));
+  async function details(name) {
+    const c = (await data)[name];
+    info.replaceChildren(el('h3', 'font-fantasy font-bold text-amber-400', name));
+    if (!c) return info.append(el('p', '', 'No information yet.'));
+    const dl = el('dl');
+    Object.entries(c.stats).forEach(([k, v]) => dl.append(el('dt', '', k), el('dd', '', String(v))));
+    info.append(el('p', '', c.info), el('p', 'mt-2 text-emerald-300', c.impact), dl);
+  }
 
   function show(tab) {
     body.replaceChildren();
@@ -71,7 +85,7 @@
       const card = el('button', 'help-card');
       const img = el('img'); img.src = url(name); img.alt = '';
       img.onerror = () => { card.disabled = true; img.replaceWith(el('span', 'text-stone-500', 'Image not found')); };
-      card.onclick = () => { big.src = img.src; big.alt = name; zoom.showModal(); };
+      card.onclick = () => { big.src = img.src; big.alt = name; details(name); zoom.showModal(); };
       card.append(img, el('span', '', name));
       grid.append(card);
     });

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Sound Events Editor</title>
+<style>
+body{font:14px system-ui;background:#17131c;color:#eee;max-width:980px;margin:auto;padding:16px}
+button,select,input{font:inherit}button.on{background:#f6dc9a}
+fieldset{border:1px solid #555;margin:8px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style></head><body>
+<h2>Sound Events Editor</h2>
+<p>Put audio files in <code>public/assets/sounds/</code>, then reload this page.</p>
+<nav id="tabs"></nav><p><select id="who"></select></p><div id="rows"></div>
+<button id="save">Save</button> <button id="export">Export JSON</button> <span id="msg" role="status"></span>
+<script>
+const CREATURES = ['default','bile_demon','dark_cleric','warlock','shadow_thief','goblin_sapper','bone_sentinel','blood_acolyte','gargoyle_stalker','brimstone_alchemist','crystal_lich','obsidian_golem','vampire_matriarch','horned_reaper','paladin','priestess','wizard','rogue','dwarf_sapper'];
+const list = (p, s) => s.split(' ').map(x => p + x);
+const TABS = {
+  'Game events': ['build_room','attack_hit', ...list('raid_', 'start win lose'), ...list('raided_', 'alarm held breached report')],
+  Creatures: null,
+  'Spells, traps, loot': [...list('spell:', 'lightning heal haste freeze recall meteor'), ...list('trap:', 'spike_trap frost_trap blast_trap'), ...list('treasure:', 'gold_chest diamond_node knowledge_tome drop')],
+  Music: list('music:', 'build raid defend')
+};
+const $ = id => document.getElementById(id);
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+let events = {}, files = [], tab = 'Game events';
+const entry = k => events[k] || (events[k] = { files: [], volume: 1, cooldown: 200 });
+function draw() {
+  [...$('tabs').children].forEach(b => b.className = b.textContent === tab ? 'on' : '');
+  $('who').hidden = tab !== 'Creatures';
+  const keys = TABS[tab] || ['select','place','attack','hurt','death'].map(a => `creature:${$('who').value}:${a}`);
+  $('rows').replaceChildren(...keys.map(row));
+}
+function row(k) {
+  const e = events[k] || { files: [], volume: 1, cooldown: 200 };
+  const box = el('fieldset'); box.append(el('legend', { textContent: k }));
+  e.files.forEach((f, i) => {
+    const b = el('button', { textContent: f + ' ✕', title: 'Remove' });
+    b.onclick = () => { e.files.splice(i, 1); draw(); };
+    box.append(b);
+  });
+  const add = el('select'); add.append(new Option('+ add file', ''), ...files.map(f => new Option(f, f)));
+  add.onchange = () => { entry(k).files.push(add.value); draw(); };
+  const vol = el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: e.volume ?? 1, title: 'Volume' });
+  vol.oninput = () => entry(k).volume = Number(vol.value);
+  box.append(add, 'Volume', vol);
+  if (k.startsWith('music:')) {
+    const loop = el('input', { type: 'checkbox', checked: e.loop !== false });
+    loop.onchange = () => entry(k).loop = loop.checked;
+    box.append(loop, 'Loop');
+  } else {
+    const cd = el('input', { type: 'number', min: 0, step: 50, value: e.cooldown ?? 200, style: 'width:80px' });
+    cd.oninput = () => entry(k).cooldown = Number(cd.value);
+    box.append('Cooldown ms', cd);
+  }
+  const test = el('button', { textContent: '▶ Test' });
+  let playing;
+  test.onclick = () => {
+    if (playing) { playing.pause(); playing = null; return; }
+    const cur = events[k];
+    if (!cur || !cur.files.length) return $('msg').textContent = 'Add a file first.';
+    playing = new Audio('/assets/sounds/' + encodeURIComponent(cur.files[Math.floor(Math.random() * cur.files.length)]));
+    playing.volume = cur.volume ?? 1; playing.onended = () => playing = null;
+    playing.play().catch(err => $('msg').textContent = err.message);
+  };
+  box.append(test);
+  return box;
+}
+Object.keys(TABS).forEach(t => $('tabs').append(el('button', { textContent: t, onclick: () => { tab = t; draw(); } })));
+CREATURES.forEach(c => $('who').append(new Option(c.replaceAll('_', ' '), c)));
+$('who').onchange = draw;
+const body = () => JSON.stringify({ events }, null, 2);
+$('save').onclick = async () => {
+  const r = await fetch('/api/sounds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body() });
+  $('msg').textContent = r.ok ? 'Saved. Refresh the game to hear it.' : 'Save failed: open this page on the server PC using localhost.';
+};
+$('export').onclick = () => el('a', { href: URL.createObjectURL(new Blob([body()])), download: 'sounds.json' }).click();
+(async () => {
+  files = await (await fetch('/api/sound-files')).json();
+  events = (await (await fetch('/data/sounds.json', { cache: 'no-cache' })).json()).events || {};
+  draw();
+})().catch(e => $('msg').textContent = 'Could not load: ' + e.message);
+</script></body></html>

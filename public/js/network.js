@@ -52,6 +52,7 @@ const LanNetwork = {
 
         // Real-time alert when another LAN player loads our dungeon for a raid
         this.socket.on('under_attack_alert', (alertData) => {
+ window.SFX?.play('raided_alarm');
             if (typeof showToast === 'function') {
                 showToast(`⚠️ ${alertData.message}`);
             }

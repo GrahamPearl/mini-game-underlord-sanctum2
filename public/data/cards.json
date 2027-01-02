@@ -1,0 +1,408 @@
+{
+ "Bile Demon": {
+  "info": "A heavy brute that anchors your defence.",
+  "impact": "Place at doors and chokepoints to soak damage.",
+  "stats": {
+   "Role": "Tank",
+   "Underlord level": 1,
+   "Research (exp)": 0,
+   "Cost": "450g",
+   "Health": 360,
+   "Attack": 38,
+   "Speed": 1.6,
+   "Range": 1.6,
+   "Armor": "10%"
+  }
+ },
+ "Dark Cleric": {
+  "info": "A healer who keeps your defenders alive.",
+  "impact": "Keep behind a Tank so it can heal safely.",
+  "stats": {
+   "Role": "Healer",
+   "Underlord level": 1,
+   "Research (exp)": 0,
+   "Cost": "300g",
+   "Health": 140,
+   "Attack": 24,
+   "Speed": 2.2,
+   "Range": 4.5,
+   "Armor": "0%"
+  }
+ },
+ "Warlock": {
+  "info": "A long-range caster.",
+  "impact": "Strong damage behind a front line; fragile up close.",
+  "stats": {
+   "Role": "Ranged/AoE",
+   "Underlord level": 1,
+   "Research (exp)": 0,
+   "Cost": "280g",
+   "Health": 135,
+   "Attack": 32,
+   "Speed": 2.3,
+   "Range": 4.8,
+   "Armor": "0%"
+  }
+ },
+ "Shadow Imp": {
+  "info": "A fast, cheap skirmisher.",
+  "impact": "Good early filler; dies quickly against Tanks.",
+  "stats": {
+   "Role": "Thief/Stealer",
+   "Underlord level": 1,
+   "Research (exp)": 0,
+   "Cost": "180g",
+   "Health": 110,
+   "Attack": 22,
+   "Speed": 3.6,
+   "Range": 1.4,
+   "Armor": "0%"
+  }
+ },
+ "Goblin Sapper": {
+  "info": "A hard-hitting demolitionist.",
+  "impact": "High attack; deals 1.5x damage to doors.",
+  "stats": {
+   "Role": "Sapper",
+   "Underlord level": 1,
+   "Research (exp)": 0,
+   "Cost": "240g",
+   "Health": 150,
+   "Attack": 45,
+   "Speed": 2.6,
+   "Range": 1.5,
+   "Armor": "0%"
+  }
+ },
+ "Bone Sentinel": {
+  "info": "An armoured skeleton guard.",
+  "impact": "Takes 40% less damage from ranged attackers and cannot be frozen.",
+  "stats": {
+   "Role": "Tank",
+   "Underlord level": 2,
+   "Research (exp)": 120,
+   "Cost": "320g",
+   "Health": 310,
+   "Attack": 28,
+   "Speed": 2,
+   "Range": 1.6,
+   "Armor": "15%"
+  }
+ },
+ "Blood Acolyte": {
+  "info": "A healer that drains enemies.",
+  "impact": "Its attacks heal your most wounded ally by the damage dealt.",
+  "stats": {
+   "Role": "Healer",
+   "Underlord level": 2,
+   "Research (exp)": 140,
+   "Cost": "340g + 20d",
+   "Health": 155,
+   "Attack": 26,
+   "Speed": 2.4,
+   "Range": 4.2,
+   "Armor": "0%"
+  }
+ },
+ "Gargoyle Stalker": {
+  "info": "A very fast hunter.",
+  "impact": "Attacking a raider who carries loot makes them drop it.",
+  "stats": {
+   "Role": "Thief/Stealer",
+   "Underlord level": 3,
+   "Research (exp)": 200,
+   "Cost": "290g + 25d",
+   "Health": 145,
+   "Attack": 32,
+   "Speed": 3.9,
+   "Range": 1.5,
+   "Armor": "5%"
+  }
+ },
+ "Brimstone Alchemist": {
+  "info": "A trap specialist.",
+  "impact": "Speeds up the recharge of nearby traps during raids.",
+  "stats": {
+   "Role": "Sapper",
+   "Underlord level": 3,
+   "Research (exp)": 220,
+   "Cost": "350g + 30d",
+   "Health": 175,
+   "Attack": 42,
+   "Speed": 2.5,
+   "Range": 3.2,
+   "Armor": "0%"
+  }
+ },
+ "Crystal Lich": {
+  "info": "A powerful ranged caster.",
+  "impact": "Bolts chain to more invaders, with bonus damage to Tanks.",
+  "stats": {
+   "Role": "Ranged/AoE",
+   "Underlord level": 4,
+   "Research (exp)": 320,
+   "Cost": "520g + 60d",
+   "Health": 190,
+   "Attack": 48,
+   "Speed": 2.1,
+   "Range": 5.2,
+   "Armor": "5%"
+  }
+ },
+ "Obsidian Golem": {
+  "info": "A slow, huge stone wall.",
+  "impact": "Periodically stuns nearby melee attackers.",
+  "stats": {
+   "Role": "Tank",
+   "Underlord level": 4,
+   "Research (exp)": 350,
+   "Cost": "650g + 50d",
+   "Health": 540,
+   "Attack": 46,
+   "Speed": 1.4,
+   "Range": 1.7,
+   "Armor": "25%"
+  }
+ },
+ "Vampire Matriarch": {
+  "info": "A life-stealing elite.",
+  "impact": "Gives nearby allies lifesteal and phases out when badly hurt.",
+  "stats": {
+   "Role": "Healer",
+   "Underlord level": 5,
+   "Research (exp)": 480,
+   "Cost": "750g + 90d",
+   "Health": 280,
+   "Attack": 52,
+   "Speed": 3.3,
+   "Range": 2.8,
+   "Armor": "10%"
+  }
+ },
+ "Abyssal Horned Reaper": {
+  "info": "The strongest defender.",
+  "impact": "Cleaves adjacent enemies but costs 2 Diamonds per second to keep fighting.",
+  "stats": {
+   "Role": "Ranged/AoE",
+   "Underlord level": 6,
+   "Research (exp)": 700,
+   "Cost": "1200g + 150d",
+   "Health": 620,
+   "Attack": 85,
+   "Speed": 3.4,
+   "Range": 2.2,
+   "Armor": "20%"
+  }
+ },
+ "Royal Paladin": {
+  "info": "A hero you hire in the Warband tab to raid other Keepers.",
+  "impact": "Your toughest raider; leads the party and takes hits.",
+  "stats": {
+   "Role": "Tank",
+   "Cost": "240g",
+   "Health": 280,
+   "Attack": 26,
+   "Speed": 2.1,
+   "Range": 1.5,
+   "Armor": "10%"
+  }
+ },
+ "High Priestess": {
+  "info": "A hero you hire in the Warband tab to raid other Keepers.",
+  "impact": "Heals your raiding party.",
+  "stats": {
+   "Role": "Healer",
+   "Cost": "220g",
+   "Health": 130,
+   "Attack": 22,
+   "Speed": 2.4,
+   "Range": 4.5,
+   "Armor": "0%"
+  }
+ },
+ "Battle Wizard": {
+  "info": "A hero you hire in the Warband tab to raid other Keepers.",
+  "impact": "Highest ranged damage; protect it.",
+  "stats": {
+   "Role": "Ranged/AoE",
+   "Cost": "280g",
+   "Health": 120,
+   "Attack": 36,
+   "Speed": 2.3,
+   "Range": 4.8,
+   "Armor": "0%"
+  }
+ },
+ "Shadow Rogue": {
+  "info": "A hero you hire in the Warband tab to raid other Keepers.",
+  "impact": "Fast loot runner, weak in a straight fight.",
+  "stats": {
+   "Role": "Thief/Stealer",
+   "Cost": "190g",
+   "Health": 125,
+   "Attack": 24,
+   "Speed": 3.5,
+   "Range": 1.4,
+   "Armor": "0%"
+  }
+ },
+ "Dwarf Sapper": {
+  "info": "A hero you hire in the Warband tab to raid other Keepers.",
+  "impact": "Opens the way through locked doors.",
+  "stats": {
+   "Role": "Sapper",
+   "Cost": "230g",
+   "Health": 195,
+   "Attack": 34,
+   "Speed": 2.5,
+   "Range": 1.5,
+   "Armor": "5%"
+  }
+ },
+ "Lightning Bolt": {
+  "info": "Burst damage on enemies within about 1 tile.",
+  "impact": "Finish off a weakened target.",
+  "stats": {
+   "Research (exp)": 60,
+   "Cast cost": "35d",
+   "Effect": "95 dmg to enemy unit"
+  }
+ },
+ "Divine Mend": {
+  "info": "Restores 90 health to allies within about 1.5 tiles.",
+  "impact": "Saves a front line that is about to break.",
+  "stats": {
+   "Research (exp)": 50,
+   "Cast cost": "30d",
+   "Effect": "Heal allies +90 HP"
+  }
+ },
+ "Arcane Haste": {
+  "info": "Speeds up allies within about 1.5 tiles for 6 seconds.",
+  "impact": "Helps raiders escape or defenders intercept.",
+  "stats": {
+   "Research (exp)": 70,
+   "Cast cost": "40d",
+   "Effect": "Boost ally speed 6s"
+  }
+ },
+ "Frost Nova": {
+  "info": "Freezes enemies within about 1.5 tiles for 4 seconds.",
+  "impact": "Stops runners and buys time.",
+  "stats": {
+   "Research (exp)": 80,
+   "Cast cost": "45d",
+   "Effect": "Freeze enemies 4s"
+  }
+ },
+ "Blink & Recall": {
+  "info": "Teleports your units to the chosen tile.",
+  "impact": "Regroup, escape, or block a breach.",
+  "stats": {
+   "Research (exp)": 90,
+   "Cast cost": "50d",
+   "Effect": "Teleport allies to target tile"
+  }
+ },
+ "Meteor Strike": {
+  "info": "Heavy damage to enemies within about 2 tiles.",
+  "impact": "Best against a tightly grouped party.",
+  "stats": {
+   "Research (exp)": 130,
+   "Cast cost": "85d",
+   "Effect": "140 AoE damage"
+  }
+ },
+ "Hardened Hide": {
+  "info": "+4% max HP per rank for every creature.",
+  "impact": "Your creatures survive longer.",
+  "stats": {
+   "Max rank": 3,
+   "Rank 1": "450g",
+   "Rank 2": "800g + 20d",
+   "Rank 3": "1300g + 50d"
+  }
+ },
+ "Honed Weapons": {
+  "info": "+4% attack per rank for every creature.",
+  "impact": "Your creatures hit harder.",
+  "stats": {
+   "Max rank": 3,
+   "Rank 1": "500g",
+   "Rank 2": "900g + 25d",
+   "Rank 3": "1450g + 60d"
+  }
+ },
+ "Fleetfoot Training": {
+  "info": "+3% movement speed per rank for every creature.",
+  "impact": "Faster units reach fights and loot sooner.",
+  "stats": {
+   "Max rank": 3,
+   "Rank 1": "400g",
+   "Rank 2": "750g + 20d",
+   "Rank 3": "1200g + 45d"
+  }
+ },
+ "Warding Runes": {
+  "info": "+0.03 armor per rank for every creature (armor cap 75%).",
+  "impact": "Your creatures take less damage.",
+  "stats": {
+   "Max rank": 3,
+   "Rank 1": "550g",
+   "Rank 2": "950g + 30d",
+   "Rank 3": "1550g + 70d"
+  }
+ },
+ "Spike Trap": {
+  "info": "A hidden floor trap.",
+  "impact": "Cheap, quick-recharging damage for corridors.",
+  "stats": {
+   "Cost": "140g",
+   "Damage": 55,
+   "Recharge": "5s"
+  }
+ },
+ "Frost Trap": {
+  "info": "A trap that freezes its victim.",
+  "impact": "Holds raiders for 3 seconds so defenders can strike.",
+  "stats": {
+   "Cost": "180g",
+   "Damage": 30,
+   "Freeze": "3s",
+   "Recharge": "6s"
+  }
+ },
+ "Blast Trap": {
+  "info": "An explosive rune.",
+  "impact": "Big damage; place where raiders must walk.",
+  "stats": {
+   "Cost": "260g",
+   "Damage": 115,
+   "Recharge": "9s"
+  }
+ },
+ "Gold Chest": {
+  "info": "Treasure holding gold.",
+  "impact": "Raiders can carry it off, so guard it well.",
+  "stats": {
+   "Cost": "400g",
+   "Holds": "500g"
+  }
+ },
+ "Diamond Node": {
+  "info": "A cluster of diamonds.",
+  "impact": "A raid target worth defending.",
+  "stats": {
+   "Cost": "350g",
+   "Holds": "150d"
+  }
+ },
+ "Knowledge Tome": {
+  "info": "Stored arcane knowledge.",
+  "impact": "Raiders can steal its Knowledge.",
+  "stats": {
+   "Cost": "350g",
+   "Holds": "120 exp"
+  }
+ }
+}

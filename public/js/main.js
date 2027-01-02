@@ -150,6 +150,7 @@ function initSocketLAN() {
   });
   socket.on('dungeon_snapshot_loaded', (doc) => loadRealm(doc));
   socket.on('under_attack_alert', (d) => {
+ window.SFX?.play('raided_alarm');
     const name = d.attackerName || 'A neighboring Keeper';
     showToast(`🚨 ${name} is raiding your dungeon!`);
     addLog(`🚨 INCOMING PLAYER RAID: ${name}. Full visibility is enabled; click tiles to rally defenders and use spells.`, 'text-red-400 font-bold');
@@ -168,6 +169,11 @@ function updateHudBiome() {
   if (el) el.innerHTML = `<span>Biome: ${esc(state.biome)}</span><span>Coords: (${state.wx}, ${state.wz})</span>`;
 }
 /** Publish only creatures that are home & healthy: sent/wounded creatures cannot defend. */
+function ownerKey() {
+  let k = localStorage.getItem(LS('ownerKey'));
+  if (!k) { k = Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => n.toString(36)).join(''); localStorage.setItem(LS('ownerKey'), k); }
+  return k;
+}
 function publishMyDungeon(silent = false) {
   const ents = homeEntities().filter((e) => !(e.category === 'creatures' && (e.deployed || isWounded(e))));
   const payload = { keeperId: state.keeperId, name: state.keeperName, biome: state.biome, wx: state.wx, wz: state.wz, grid: homeGrid(), entities: ents,
@@ -178,7 +184,7 @@ function publishMyDungeon(silent = false) {
     if (!silent) showToast('Dungeon published to local World Map.');
     return;
   }
-  socket.emit('publish_dungeon', payload);
+  socket.emit('publish_dungeon', { ...payload, ownerKey: ownerKey() });
   state.dirty = false;
   if (!silent) { showToast('Dungeon published to LAN & World Map!'); addLog('📡 Published dungeon snapshot.', 'text-emerald-300'); }
 }
@@ -215,6 +221,7 @@ function mergeWorldPeers(livePeers) {
   return [...live, ...defaults];
 }
 function applyDefenseReport(r) {
+  window.SFX?.play('raided_report');
   state.gold = Math.max(0, state.gold - (r.stolenGold || 0));
   state.diamonds = Math.max(0, state.diamonds - (r.stolenDiamonds || 0));
   state.exp = Math.max(0, state.exp - (r.stolenExp || 0));
@@ -621,7 +628,7 @@ function applyToolAt(x, z) {
       for (let gz = 0; gz < GRID_SIZE; gz++) for (let gx = 0; gx < GRID_SIZE; gx++)
         if (state.grid[gz][gx] === tileMap[tool.id]) { state.grid[gz][gx] = TILE.FLOOR; updateTileMesh(gx, gz); }
     }
-    state.gold -= tool.cost; state.grid[z][x] = tileMap[tool.id]; updateTileMesh(x, z);
+    state.gold -= tool.cost; state.grid[z][x] = tileMap[tool.id]; updateTileMesh(x, z); window.SFX?.play('build_room');
   } else if (!existing && t !== TILE.DIRT) {
     let ent;
     if (rc) {
@@ -635,6 +642,7 @@ function applyToolAt(x, z) {
         goldVal: tool.goldVal || 0, diamondVal: tool.diamondVal || 0, expVal: tool.expVal || 0, damage: tool.damage || 0, cooldown: tool.cooldown || 5, armTimer: 1.5, cdTimer: 0 };
     }
     state.gold -= tool.cost; state.entities.push(ent); spawnEntityMesh(ent);
+    if (rc) window.SFX?.creature(rc.id, 'place'); else window.SFX?.play('build_room');
   }
   state.dirty = true; updateResourceHUD(); refreshPanels();
 }
@@ -654,7 +662,7 @@ function unlockOrSelectSpell(id) {
 function castActiveSpell(gx, gz) {
   const sp = SPELL_CATALOG.find((s) => s.id === state.activeSpell);
   if (!sp || state.diamonds < sp.manaCost) { showToast('Insufficient Diamonds (Mana)!'); state.activeSpell = null; return renderSpellbook(); }
-  state.diamonds -= sp.manaCost; updateResourceHUD();
+  state.diamonds -= sp.manaCost; updateResourceHUD(); window.SFX?.play('spell:' + sp.id);
   const w = gridToWorld(gx, gz); spawnParticles(gx, gz, 0x22d3ee, 14);
   addLog(`✨ Cast ${sp.name} at (${gx}, ${gz})!`, 'text-cyan-300');
   if (state.isRaiding) {
@@ -730,6 +738,7 @@ function startRaidSimulation(options = {}) {
   if (!portal || !heart || (hiredIds.length === 0 && sent.length === 0)) return showToast('Need a Portal, Dungeon Heart and ≥1 raider!');
 
   state.isRaiding = true; state.raidUnits = []; state.raidTime = 0;
+  window.SFX?.play(rival ? 'raided_alarm' : 'raid_start'); window.SFX?.music(rival ? 'defend' : 'raid');
   state.raidDrops = []; raidDropMeshes.forEach((m) => scene.remove(m)); raidDropMeshes.clear();
   state.raidStats = { bounty: 0, invadersSlain: 0, defendersSlain: 0 };
   state.raidInfo = { scoutTimer: 0, portal, heart, heartW: gridToWorld(heart.x, heart.z), portalW: gridToWorld(portal.x, portal.z),
@@ -941,7 +950,7 @@ function clearRaidVisuals() {
 }
 /** Manual abort: no rewards. */
 function stopRaidSimulation(skipPreview = false) {
-  state.isRaiding = false; clearRaidVisuals(); state.raidUnits = [];
+  state.isRaiding = false; clearRaidVisuals(); state.raidUnits = []; window.SFX?.music('build');
   $('raid-btn-text').textContent = '⚔️ LAUNCH RAID'; $('sim-status-pill').textContent = 'BUILD';
   if (state.viewingForeign && !skipPreview) applyPreviewFog();
 }
@@ -950,10 +959,15 @@ function finishRaid() {
   const foreign = state.viewingForeign, units = state.raidUnits, inbound = !!state.raidInfo?.inbound;
   const ext = units.filter((u) => u.team === 'attacker' && u.extracted && u.hp > 0);
   const g = ext.reduce((s, u) => s + u.loot.g, 0), d = ext.reduce((s, u) => s + u.loot.d, 0), exp = ext.reduce((s, u) => s + u.loot.exp, 0);
+  if (inbound) window.SFX?.play(state.raidInfo.heartHp > 0 ? 'raided_held' : 'raided_breached');
+  else if (foreign) window.SFX?.play(state.raidInfo.heartHp <= 0 || g + d + exp > 0 ? 'raid_win' : 'raid_lose');
   if (inbound) {
     const stolenGold = Math.min(state.gold, Math.round(state.raidInfo.stolenGold || g)), stolenDiamonds = Math.min(state.diamonds, Math.round(state.raidInfo.stolenDiamonds || d)), stolenExp = Math.min(state.exp, Math.round(state.raidInfo.stolenExp || exp));
-    state.gold -= stolenGold; state.diamonds -= stolenDiamonds; state.exp -= stolenExp;
-    state.gold += state.raidStats.bounty;
+    if (state.raidInfo.networkRaid) addLog('Live defence over. Your real losses arrive in the defence report.', 'text-stone-300');
+    else {
+      state.gold -= stolenGold; state.diamonds -= stolenDiamonds; state.exp -= stolenExp;
+      state.gold += state.raidStats.bounty;
+    }
     const repelled = state.raidInfo.heartHp > 0;
     addLog(repelled
       ? `🛡️ ${state.raidInfo.rivalName} raid repelled: raiders stole ${stolenGold}g/${stolenDiamonds}d; defenders earned ${state.raidStats.bounty}g.`
@@ -1020,6 +1034,7 @@ function dealDamage(t, amount, color, src, ignoreArmor) {
   if (hasP(t, 'shield_wall') && src && src.range >= 3) a *= 0.6;
   a = Math.max(1, Math.round(a));
   t.hp = Math.max(0, t.hp - a);
+  window.SFX?.play('attack_hit'); if (t.hp > 0) window.SFX?.creature(t.creatureType, 'hurt');
   showDamagePopup(t.x, 1.5, t.z, `-${a}`, color || '#ef4444');
   const fill = document.querySelector(`#hp_${t.id} .floating-hp-fill`); if (fill) fill.style.width = `${(t.hp / t.maxHp) * 100}%`;
   if (t.hp <= 0) handleDeath(t, src);
@@ -1041,6 +1056,7 @@ function createRaidDrop(x, z, contents = {}) {
   const drop = { id: uid(), x, z, picked: false, ...contents }; state.raidDrops.push(drop); spawnRaidDropMesh(drop); return drop;
 }
 function handleDeath(u, src) {
+  window.SFX?.creature(u.creatureType, 'death');
   hideUnit(u);
   if (u.team === 'defender' && u.effects && u.effects.reviveAtHeartDelay && !u.revived) {
     u.revived = true; u.reviveTimer = u.effects.reviveAtHeartDelay; addLog(`💠 ${u.name}'s Soul-Anchor flares — it will rise again!`, 'text-purple-300'); return;
@@ -1068,6 +1084,7 @@ function spawnBolt(a, b, color) {
   state.projectiles.push({ m, from: { x: a.x, z: a.z }, to: b, t: 0 });
 }
 function performAttack(u, t) {
+  window.SFX?.creature(u.creatureType, 'attack');
   const base = u.atk * (u.starved ? 0.5 : 1), fx = u.effects || {};
   const col = u.team === 'attacker' ? '#38bdf8' : '#ef4444';
   if (u.range >= 3) spawnBolt(u, t, u.team === 'attacker' ? 0x38bdf8 : 0xa855f7);
@@ -1094,6 +1111,7 @@ function performAttack(u, t) {
 }
 function doHeal(u, t) {
   if (u.cd > 0) return;
+  window.SFX?.creature(u.creatureType, 'attack');
   const amt = Math.round(28 * ((u.effects && u.effects.healMultiplier) || 1));
   t.hp = Math.min(t.maxHp, t.hp + amt); showDamagePopup(t.x, 1.5, t.z, `+${amt}`, '#4ade80');
   if (u.effects && u.effects.cleanseFreeze) t.freezeTimer = 0;
@@ -1158,7 +1176,7 @@ function canPathToGrid(unit, x, z) {
 
 function collectTreasureNode(unit, node) {
   if (!node || node.looted) return false;
-  node.looted = true; const mesh = entityMeshes.get(node.id); if (mesh) mesh.visible = false;
+  node.looted = true; window.SFX?.play('treasure:' + node.type); const mesh = entityMeshes.get(node.id); if (mesh) mesh.visible = false;
   unit.loot.g += node.goldVal || 0; unit.loot.d += node.diamondVal || 0; unit.loot.exp += node.expVal || 0;
   unit.carriedNodes.push(node.id); unit.carrying = true;
   spawnParticles(node.x, node.z, 0xfbbf24, 12); addLog(`🪙 ${unit.name} recovered ${node.type.replaceAll('_', ' ')} and is retreating.`, 'text-amber-300');
@@ -1167,7 +1185,7 @@ function collectTreasureNode(unit, node) {
 
 function collectRaidDrop(unit, drop) {
   if (!drop || drop.picked) return;
-  drop.picked = true; unit.loot.g += drop.gold || 0; unit.loot.d += drop.diamonds || 0; unit.loot.exp += drop.exp || 0;
+  drop.picked = true; window.SFX?.play('treasure:drop'); unit.loot.g += drop.gold || 0; unit.loot.d += drop.diamonds || 0; unit.loot.exp += drop.exp || 0;
   if (drop.gearId) unit.gearLoot.push(drop.gearId);
   const mesh = raidDropMeshes.get(drop.id); if (mesh) scene.remove(mesh); raidDropMeshes.delete(drop.id);
   unit.carrying = true; addLog(`🎒 ${unit.name} picked up spoils${drop.gearId ? ` and ${PR.EQUIPMENT_CATALOG[drop.gearId]?.name || 'gear'}` : ''}.`, 'text-violet-300');
@@ -1348,7 +1366,7 @@ function stepRaidSimulation(dt) {
     if (u.team === 'attacker') {
       const trap = state.entities.find((e) => e.type && e.type.includes('trap') && e.armTimer <= 0 && e.cdTimer <= 0 && e.x === ug.x && e.z === ug.z);
       if (trap) {
-        trap.cdTimer = trap.cooldown || 5; dealDamage(u, trap.damage, '#f97316', null, true);
+        trap.cdTimer = trap.cooldown || 5; window.SFX?.play('trap:' + trap.type); dealDamage(u, trap.damage, '#f97316', null, true);
         if (trap.type === 'frost_trap') freezeUnit(u, 3);
         spawnParticles(trap.x, trap.z, 0xef4444, 14); addLog(`💥 ${u.name} triggered ${trap.type} (-${trap.damage})!`, 'text-orange-400');
         if (u.hp <= 0) continue;
@@ -1509,7 +1527,7 @@ function purchaseGlobalUpgrade(id) {
 }
 
 // ---------------------------------------------------------------- modals
-function openDefenderModal(id) { state.openDefenderId = id; $('defender-modal').classList.replace('hidden', 'flex'); renderDefenderModal(); }
+function openDefenderModal(id) { window.SFX?.creature(state.entities.find((e) => e.id === id)?.type, 'select'); state.openDefenderId = id; $('defender-modal').classList.replace('hidden', 'flex'); renderDefenderModal(); }
 function renderDefenderModal() {
   const body = $('defender-modal-body'), e = homeEntities().find((x) => x.id === state.openDefenderId);
   if (!e) return closeModal('defender-modal');
@@ -1695,7 +1713,7 @@ function renderHireRoster() {
 function hireRaider(id) {
   const h = RAIDER_CATALOG.find((x) => x.id === id);
   if (!h || state.hiredWarband.length >= 8 || state.gold < h.cost) return showToast('Cannot hire unit!');
-  state.gold -= h.cost; state.hiredWarband.push(id); state.dirty = true; updateResourceHUD(); updateWarbandChips();
+  state.gold -= h.cost; state.hiredWarband.push(id); window.SFX?.creature(id, 'place'); state.dirty = true; updateResourceHUD(); updateWarbandChips();
 }
 function clearWarband() { state.hiredWarband = []; state.dirty = true; updateWarbandChips(); }
 function updateWarbandChips() {

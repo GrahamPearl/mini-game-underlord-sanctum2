@@ -1,0 +1,25 @@
+{
+  "events": {
+    "music:build": {
+      "files": [
+        "Underground.mp3"
+      ],
+      "volume": 1,
+      "cooldown": 200
+    },
+    "music:raid": {
+      "files": [
+        "Heat Of Battle.mp3"
+      ],
+      "volume": 1,
+      "cooldown": 200
+    },
+    "music:defend": {
+      "files": [
+        "Chamber.mp3"
+      ],
+      "volume": 1,
+      "cooldown": 200
+    }
+  }
+}
